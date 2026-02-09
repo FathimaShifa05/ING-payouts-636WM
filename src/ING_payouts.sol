@@ -9,7 +9,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
- * @title PayoutsContract
+ * @title ING_payouts
  * @dev Smart contract for distributing payouts to investors based on historical token balances at specific blocks
  * 
  * Features:
@@ -23,7 +23,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
  * @notice IMPORTANT: This contract does NOT support fee-on-transfer tokens as payout tokens.
  * @notice Balances are typically calculated off-chain and set on-chain in batches to avoid gas/timeout issues.
  */
-contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyGuardUpgradeable, PausableUpgradeable {
+contract ING_payouts is Initializable, AccessControlUpgradeable, ReentrancyGuardUpgradeable, PausableUpgradeable {
     using SafeERC20 for IERC20;
 
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
@@ -100,7 +100,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
     }
 
     /**
-     * @dev Initialize the PayoutsContract
+     * @dev Initialize the ING_payouts
      * @param _baseToken Address of the ERC20 token used to determine allocations
      * @param _admin Admin address
      */
@@ -109,8 +109,8 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         __ReentrancyGuard_init();
         __Pausable_init();
 
-        require(_baseToken != address(0), "PayoutsContract: invalid base token");
-        require(_admin != address(0), "PayoutsContract: invalid admin");
+        require(_baseToken != address(0), "ING_payouts: invalid base token");
+        require(_admin != address(0), "ING_payouts: invalid admin");
 
         baseToken = _baseToken;
         nextDistributionId = 1;
@@ -140,7 +140,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
         returns (uint256 distributionId)
     {
-        require(_blockNumber > 0 && _blockNumber <= block.number, "PayoutsContract: invalid block number");
+        require(_blockNumber > 0 && _blockNumber <= block.number, "ING_payouts: invalid block number");
         
         distributionId = nextDistributionId;
         nextDistributionId++;
@@ -186,10 +186,10 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(investors.length == balances.length, "PayoutsContract: investors and balances length mismatch");
-        require(investors.length == methods.length, "PayoutsContract: investors and methods length mismatch");
-        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "PayoutsContract: invalid batch size");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(investors.length == balances.length, "ING_payouts: investors and balances length mismatch");
+        require(investors.length == methods.length, "ING_payouts: investors and methods length mismatch");
+        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "ING_payouts: invalid batch size");
 
         uint256 balanceDelta = 0;
         
@@ -198,8 +198,8 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
             uint256 balance = balances[i];
             PayoutMethod method = methods[i];
             
-            require(investor != address(0), "PayoutsContract: invalid investor address");
-            require(method != PayoutMethod.None, "PayoutsContract: payout method must be set");
+            require(investor != address(0), "ING_payouts: invalid investor address");
+            require(method != PayoutMethod.None, "ING_payouts: payout method must be set");
             
             uint256 oldBalance = snapshotBalances[distributionId][investor];
             PayoutMethod oldMethod = payoutPreferences[distributionId][investor];
@@ -276,9 +276,9 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(investor != address(0), "PayoutsContract: invalid investor address");
-        require(method != PayoutMethod.None, "PayoutsContract: payout method must be set");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(investor != address(0), "ING_payouts: invalid investor address");
+        require(method != PayoutMethod.None, "ING_payouts: payout method must be set");
 
         uint256 oldBalance = snapshotBalances[distributionId][investor];
         PayoutMethod oldMethod = payoutPreferences[distributionId][investor];
@@ -346,16 +346,16 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
+        require(dist.initialized, "ING_payouts: distribution not found");
         
         address payoutToken = dist.payoutToken;
         
         if (payoutToken == address(0)) {
             // ETH funding
-            require(msg.value == amount, "PayoutsContract: ETH amount mismatch");
+            require(msg.value == amount, "ING_payouts: ETH amount mismatch");
         } else {
             // ERC20 token funding
-            require(msg.value == 0, "PayoutsContract: use fundPayoutToken with token address");
+            require(msg.value == 0, "ING_payouts: use fundPayoutToken with token address");
             IERC20(payoutToken).safeTransferFrom(msg.sender, address(this), amount);
         }
 
@@ -381,7 +381,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         returns (uint256 requiredAmount)
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
+        require(dist.initialized, "ING_payouts: distribution not found");
         
         if (dist.totalSnapshotBalance == 0) {
             return 0;
@@ -408,18 +408,18 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(!requireWhitelist || whitelist[msg.sender], "PayoutsContract: not whitelisted");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(!requireWhitelist || whitelist[msg.sender], "ING_payouts: not whitelisted");
         require(
             payoutPreferences[distributionId][msg.sender] == PayoutMethod.Claim,
-            "PayoutsContract: not set for claim"
+            "ING_payouts: not set for claim"
         );
-        require(!paidOut[distributionId][msg.sender], "PayoutsContract: already paid out");
-        require(snapshotBalances[distributionId][msg.sender] > 0, "PayoutsContract: not an investor");
+        require(!paidOut[distributionId][msg.sender], "ING_payouts: already paid out");
+        require(snapshotBalances[distributionId][msg.sender] > 0, "ING_payouts: not an investor");
 
         uint256 payoutAmount = _calculatePayoutAmount(distributionId, msg.sender);
-        require(payoutAmount > 0, "PayoutsContract: no payout available");
-        require(dist.payoutTokenAmount >= payoutAmount, "PayoutsContract: insufficient funds");
+        require(payoutAmount > 0, "ING_payouts: no payout available");
+        require(dist.payoutTokenAmount >= payoutAmount, "ING_payouts: insufficient funds");
 
         // Mark as paid out before transfer (reentrancy protection)
         paidOut[distributionId][msg.sender] = true;
@@ -430,7 +430,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         if (payoutToken == address(0)) {
             // ETH transfer
             (bool success, ) = payable(msg.sender).call{value: payoutAmount}("");
-            require(success, "PayoutsContract: ETH transfer failed");
+            require(success, "ING_payouts: ETH transfer failed");
         } else {
             // ERC20 transfer
             IERC20(payoutToken).safeTransfer(msg.sender, payoutAmount);
@@ -479,7 +479,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         returns (uint256 payoutAmount) 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
+        require(dist.initialized, "ING_payouts: distribution not found");
         
         if (dist.totalSnapshotBalance == 0 || snapshotBalances[distributionId][investor] == 0) {
             return 0;
@@ -510,16 +510,16 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(snapshotBalances[distributionId][investor] > 0, "PayoutsContract: not an investor");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(snapshotBalances[distributionId][investor] > 0, "ING_payouts: not an investor");
         require(
             payoutPreferences[distributionId][investor] == PayoutMethod.Bank,
-            "PayoutsContract: not set for bank transfer"
+            "ING_payouts: not set for bank transfer"
         );
-        require(!paidOut[distributionId][investor], "PayoutsContract: already paid out");
+        require(!paidOut[distributionId][investor], "ING_payouts: already paid out");
 
         uint256 payoutAmount = _calculatePayoutAmount(distributionId, investor);
-        require(payoutAmount > 0, "PayoutsContract: no payout available");
+        require(payoutAmount > 0, "ING_payouts: no payout available");
 
         // Mark as paid out (no funds deducted since bank transfer is off-chain)
         paidOut[distributionId][investor] = true;
@@ -540,8 +540,8 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "PayoutsContract: invalid batch size");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "ING_payouts: invalid batch size");
 
         for (uint256 i = 0; i < investors.length; i++) {
             address investor = investors[i];
@@ -573,8 +573,8 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         whenNotPaused 
     {
         Distribution storage dist = distributions[distributionId];
-        require(dist.initialized, "PayoutsContract: distribution not found");
-        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "PayoutsContract: invalid batch size");
+        require(dist.initialized, "ING_payouts: distribution not found");
+        require(investors.length > 0 && investors.length <= MAX_BATCH_SIZE, "ING_payouts: invalid batch size");
 
         address payoutToken = dist.payoutToken;
 
@@ -595,7 +595,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
                     if (payoutToken == address(0)) {
                         // ETH transfer
                         (bool success, ) = payable(investor).call{value: payoutAmount}("");
-                        require(success, "PayoutsContract: ETH transfer failed");
+                        require(success, "ING_payouts: ETH transfer failed");
                     } else {
                         // ERC20 transfer
                         IERC20(payoutToken).safeTransfer(investor, payoutAmount);
@@ -617,13 +617,13 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
         external 
         onlyRole(ADMIN_ROLE) 
     {
-        require(to != address(0), "PayoutsContract: invalid recipient");
+        require(to != address(0), "ING_payouts: invalid recipient");
         
         if (token == address(0)) {
             // ETH withdrawal
-            require(address(this).balance >= amount, "PayoutsContract: insufficient ETH");
+            require(address(this).balance >= amount, "ING_payouts: insufficient ETH");
             (bool success, ) = payable(to).call{value: amount}("");
-            require(success, "PayoutsContract: ETH transfer failed");
+            require(success, "ING_payouts: ETH transfer failed");
         } else {
             // ERC20 withdrawal
             IERC20(token).safeTransfer(to, amount);
@@ -662,8 +662,8 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
      * @param account Address to add
      */
     function addToWhitelist(address account) external onlyRole(WHITELIST_ROLE) {
-        require(account != address(0), "PayoutsContract: invalid account");
-        require(!whitelist[account], "PayoutsContract: already whitelisted");
+        require(account != address(0), "ING_payouts: invalid account");
+        require(!whitelist[account], "ING_payouts: already whitelisted");
         whitelist[account] = true;
         emit WhitelistAdded(account);
     }
@@ -673,7 +673,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
      * @param account Address to remove
      */
     function removeFromWhitelist(address account) external onlyRole(WHITELIST_ROLE) {
-        require(whitelist[account], "PayoutsContract: not whitelisted");
+        require(whitelist[account], "ING_payouts: not whitelisted");
         whitelist[account] = false;
         emit WhitelistRemoved(account);
     }
@@ -683,11 +683,11 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
      * @param accounts Array of addresses to add
      */
     function batchAddToWhitelist(address[] calldata accounts) external onlyRole(WHITELIST_ROLE) {
-        require(accounts.length > 0 && accounts.length <= MAX_BATCH_SIZE, "PayoutsContract: invalid batch size");
+        require(accounts.length > 0 && accounts.length <= MAX_BATCH_SIZE, "ING_payouts: invalid batch size");
         
         for (uint256 i = 0; i < accounts.length; i++) {
             address account = accounts[i];
-            require(account != address(0), "PayoutsContract: invalid account");
+            require(account != address(0), "ING_payouts: invalid account");
             if (!whitelist[account]) {
                 whitelist[account] = true;
                 emit WhitelistAdded(account);
@@ -700,7 +700,7 @@ contract PayoutsContract is Initializable, AccessControlUpgradeable, ReentrancyG
      * @param accounts Array of addresses to remove
      */
     function batchRemoveFromWhitelist(address[] calldata accounts) external onlyRole(WHITELIST_ROLE) {
-        require(accounts.length > 0 && accounts.length <= MAX_BATCH_SIZE, "PayoutsContract: invalid batch size");
+        require(accounts.length > 0 && accounts.length <= MAX_BATCH_SIZE, "ING_payouts: invalid batch size");
         
         for (uint256 i = 0; i < accounts.length; i++) {
             address account = accounts[i];
